@@ -1,4 +1,4 @@
-import type { Payload } from "./tms.ts";
+import type { Payload } from "./tms.js";
 
 export const stop = (t: string) =>
   /^(?:please\s+)?stop\b(?!\s+(?:wasting|the delivery|delivery|this order|my order))|\bstop[!. ]*$|unsubscribe|opt[\s-]?out|do(?:n't| not) (?:text|message|contact|ping)|no more messages|stop (?:sending|messaging|texting|contacting)|(?:message|msg|sms|संदेश|मैसेज).{0,16}(?:band|mat bhej|बंद|मत भेज)|^स्टॉप|செய்தி.*(?:வேண்டாம்|அனுப்பாத)|^நிறுத்து/i.test(

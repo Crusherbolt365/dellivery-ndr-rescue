@@ -1,5 +1,5 @@
-import { Tms, TmsError, type Ndr } from "./tms.ts";
-import { change, digest, read, tenants } from "./store.ts";
+import { Tms, TmsError, type Ndr } from "./tms.js";
+import { change, digest, read, tenants } from "./store.js";
 import {
   acknowledge,
   handoff,
@@ -10,9 +10,9 @@ import {
   start,
   terminal,
   type Case,
-} from "./agent.ts";
-import { say } from "./language.ts";
-import { promise, abusive, stop } from "./understand.ts";
+} from "./agent.js";
+import { say } from "./language.js";
+import { promise, abusive, stop } from "./understand.js";
 
 export class Problem extends Error {
   constructor(

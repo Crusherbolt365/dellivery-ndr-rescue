@@ -1,4 +1,4 @@
-import { change, digest } from "./store.ts";
+import { change, digest } from "./store.js";
 import { setTimeout as delay } from "node:timers/promises";
 export type Language = "en" | "hi" | "hinglish" | "ta";
 export const reasons = [

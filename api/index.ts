@@ -11,11 +11,11 @@ import {
   sweep,
   turn,
   worker,
-} from "../server/service.ts";
-import { chat, details, overview } from "../server/projection.ts";
-import { Tms, TmsError, reasons } from "../server/tms.ts";
-import { languages } from "../server/language.ts";
-import { digest } from "../server/store.ts";
+} from "../server/service.js";
+import { chat, details, overview } from "../server/projection.js";
+import { Tms, TmsError, reasons } from "../server/tms.js";
+import { languages } from "../server/language.js";
+import { digest } from "../server/store.js";
 
 function field(value: unknown, max = 1000) {
   if (typeof value !== "string" || !value.trim() || value.length > max)

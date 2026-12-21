@@ -1,4 +1,4 @@
-import type { Language, Reason, Action } from "./tms.ts";
+import type { Language, Reason, Action } from "./tms.js";
 
 export const languages: Language[] = ["en", "hinglish", "hi", "ta"];
 type Policy = {

@@ -1,5 +1,5 @@
-import type { Workspace } from "./service.ts";
-import type { Case } from "./agent.ts";
+import type { Workspace } from "./service.js";
+import type { Case } from "./agent.js";
 
 export const chat = (c: Case) =>
   c.events.filter((e) => ["agent", "customer", "ops"].includes(e.kind));

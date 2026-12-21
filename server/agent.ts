@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
-import type { Ndr, Action, Payload, Language } from "./tms.ts";
-import { digest } from "./store.ts";
-import * as nlu from "./understand.ts";
-import { copy, opening, policy, say, language, languages } from "./language.ts";
+import type { Ndr, Action, Payload, Language } from "./tms.js";
+import { digest } from "./store.js";
+import * as nlu from "./understand.js";
+import { copy, opening, policy, say, language, languages } from "./language.js";
 
 export type Phase =
   | "waiting"
