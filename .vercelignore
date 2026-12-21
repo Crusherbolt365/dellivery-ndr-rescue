@@ -1,0 +1,10 @@
+pilot
+*.zip
+*.local
+.data
+.env*
+output
+.git
+.playwright*
+*.log
+
