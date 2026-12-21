@@ -7,4 +7,10 @@ output
 .git
 .playwright*
 *.log
+tmp
+.gitignore
+.github
+node_modules
+dist
+
 

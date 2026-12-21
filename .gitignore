@@ -12,7 +12,4 @@ output/
 *.log
 *.tsbuildinfo
 .data/
-
-
-.vercel
-.env*
+tmp/
