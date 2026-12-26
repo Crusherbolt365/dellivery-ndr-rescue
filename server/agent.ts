@@ -104,8 +104,23 @@ export function start(
   else record(c, "agent", opening(c.lang, c.brand, c.reason), now);
   return c;
 }
+// A previously pending delivery must not starve an opt-out.
+// Keep the original command as evidence for review. Do not replay it once stopped.
 export const pending = (c: Case) =>
-  c.commands.find((cmd) => !cmd.done && !cmd.error);
+  c.commands.find(
+    (cmd) =>
+      !cmd.done &&
+      !cmd.error &&
+      (c.phase !== "stopped" || cmd.action === "opt-out"),
+  );
+export const unresolved = (c: Case) =>
+  c.commands.some(
+    (cmd) =>
+      !cmd.done &&
+      (cmd.error === 429 ||
+        (cmd.error ?? 0) >= 500 ||
+        (c.phase === "stopped" && !cmd.error && cmd.action !== "opt-out")),
+  );
 export const terminal = (c: Case) =>
   ["resolved", "closed", "stopped"].includes(c.phase);
 export function silence(c: Case, now = Date.now()) {
@@ -189,7 +204,8 @@ export async function receive(
   check: (pin: string) => Promise<boolean>,
   now = Date.now(),
 ) {
-  const t = input
+  const t = nlu
+    .normalizeDigits(input)
     .trim()
     .replace(/(?:\+91[ -]?)?\b[6-9](?:[ -]?\d){9}\b/g, "[phone]")
     .replaceAll("’", "'");
@@ -206,6 +222,10 @@ export async function receive(
   }
   if (terminal(c)) return;
   record(c, "customer", t, now);
+  if (c.phase === "desk" && c.decision === "no_reply") {
+    c.decision = "late_reply";
+    record(c, "system", "Late customer reply · desk review needed", now);
+  }
   if (c.phase === "desk" || c.phase === "writing") return;
   c.lang = language(t, c.lang);
   const rules = policy(c.brand);
@@ -260,6 +280,11 @@ export async function receive(
     emit("redirect");
     return;
   }
+  // A negative Tamil time expression can concern the slot instead of the order.
+  if (/வேண்டாம்/.test(t) && /காலை|மதியம்|மாலை|நாளை|இன்று/.test(t)) {
+    emit("schedule");
+    return;
+  }
   if ((nlu.refusal(t) || guess === "return") && nlu.online(t))
     return desk("Conflicting return and payment instructions");
   if (
@@ -291,6 +316,10 @@ export async function receive(
     )
   ) {
     emit("schedule");
+    return;
+  }
+  if (nlu.severalDays(t)) {
+    emit("date");
     return;
   }
   const { date, slot, ambiguous } = nlu.schedule(t, now);
@@ -340,6 +369,28 @@ export async function receive(
     prev?.action === "address" ||
     (c.reason === "ADDRESS_ISSUE" && /\d/.test(t))
   ) {
+    const pins = new Set(t.match(/\b\d{5,8}\b/g));
+    if (pins.size > 1) {
+      // Preserve the address before a trailing choice, never the ambiguous PIN.
+      const prior = prev?.action === "address" ? prev.fields : {};
+      const prefix = t
+        .replace(
+          /(?:pin(?:\s*code)?|पिनकोड|பின்கோடு)?\s*:?\s*\b\d{5,8}\b.*$/i,
+          "",
+        )
+        .trim();
+      const fields = prefix ? nlu.address(prefix, prior, c.city) : { ...prior };
+      delete fields.pincode;
+      c.draft = { action: "address", fields };
+      record(
+        c,
+        "system",
+        "Multiple PINs supplied · clarification requested",
+        now,
+      );
+      emit("pin");
+      return;
+    }
     const f = nlu.address(
       t,
       prev?.action === "address" ? prev.fields : {},

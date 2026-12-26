@@ -312,7 +312,11 @@ function Shipment({ c, back }: { c: Detail; back: () => void }) {
     <aside className="shipment">
       <div className="facts">
         <h3>
-          <button className="icon compact" onClick={back}>
+          <button
+            className="icon compact"
+            aria-label="Back to conversation"
+            onClick={back}
+          >
             <ArrowLeft />
           </button>
           <Package size={18} />
@@ -468,7 +472,7 @@ function Thread({
           {can ? (
             <button
               className="btn"
-              disabled={busy}
+              disabled={busy || c.reviewRequired}
               onClick={() => run(manual ? "release" : "takeover")}
             >
               <Headset size={16} />
@@ -478,6 +482,12 @@ function Thread({
             <Status value={c.phase} />
           )}
         </div>
+      )}
+      {!customer && c.reviewRequired && (
+        <p className="notice" role="status">
+          TMS result uncertain. Verify the shipment with dispatch before any new
+          action.
+        </p>
       )}
       <div className="messages" ref={ref} aria-live="polite">
         {customer && (
@@ -569,7 +579,10 @@ function Thread({
             {manual ? "Desk active" : can ? "AI agent active" : phases[c.phase]}
           </span>
           {manual && (
-            <button disabled={busy} onClick={() => run("close")}>
+            <button
+              disabled={busy || c.reviewRequired}
+              onClick={() => run("close")}
+            >
               Close case
             </button>
           )}
@@ -609,11 +622,17 @@ function Analytics({ data }: { data: Summary }) {
           address: "Address corrected",
           "payment-mode": "Prepaid link sent",
           rto: "Returned to seller",
-          "opt-out": "Opted out",
+          "opt-out": "Opt-out receipts",
         }).map(([k, v]) => (
           <div className="stat spread" key={k}>
             {v}
-            <b>{fmt(data.rows.filter((r) => r.action === k).length)}</b>
+            <b>
+              {fmt(
+                k === "opt-out"
+                  ? m.optedOut
+                  : data.rows.filter((r) => r.action === k).length,
+              )}
+            </b>
           </div>
         ))}
         <p>
@@ -631,6 +650,9 @@ function Analytics({ data }: { data: Summary }) {
         </div>
         <div className="spread stat">
           Desk cases excluding silence<b>{fmt(m.needsReview)}</b>
+        </div>
+        <div className="spread stat">
+          Uncertain TMS outcomes<b>{fmt(m.unresolved)}</b>
         </div>
         <p>
           Contact time starts at the failed attempt. The initial import includes

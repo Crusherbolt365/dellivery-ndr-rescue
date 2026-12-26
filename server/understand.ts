@@ -1,7 +1,13 @@
 import type { Payload } from "./tms.js";
 
+export function normalizeDigits(t: string) {
+  return t.replace(/[०-९௦-௯]/g, (ch) =>
+    String(ch.charCodeAt(0) - (ch >= "௦" ? 0x0be6 : 0x0966)),
+  );
+}
+
 export const stop = (t: string) =>
-  /^(?:please\s+)?stop\b(?!\s+(?:wasting|the delivery|delivery|this order|my order))|\bstop[!. ]*$|unsubscribe|opt[\s-]?out|do(?:n't| not) (?:text|message|contact|ping)|no more messages|stop (?:sending|messaging|texting|contacting)|(?:message|msg|sms|संदेश|मैसेज).{0,16}(?:band|mat bhej|बंद|मत भेज)|^स्टॉप|செய்தி.*(?:வேண்டாம்|அனுப்பாத)|^நிறுத்து/i.test(
+  /^(?:please\s+)?stop\b(?!\s+(?:wasting|the delivery|delivery|this order|my order))|(?<!bus )(?<!auto )(?<!railway )(?<!tram )\bstop[!. ]*$|unsubscribe|opt[\s-]?out|do(?:n't| not) (?:text|message|contact|ping)|no more messages|stop (?:sending|messaging|texting|contacting)|(?:message|msg|sms|संदेश|मैसेज).{0,16}(?:band|mat bhej|बंद|मत भेज)|^स्टॉप|செய்தி.*(?:வேண்டாம்|அனுப்பாத)|^நிறுத்து/i.test(
     t,
   );
 export const abusive = (t: string) =>
@@ -171,6 +177,24 @@ export function schedule(t: string, now: number) {
           ? "evening"
           : "afternoon";
   return { date, slot, ambiguous: matches.length > 1 };
+}
+
+// Remove compound day phrases before testing shorter day names.
+export function severalDays(t: string) {
+  const s = t
+    .toLowerCase()
+    .replace(/day after (?:tomorrow|tmrw)|நாளை\s*மறுநாள்/g, " +two ");
+  const days = [
+    /\b(today|tonight|aaj|aj)\b|आज|இன்று/,
+    /\b(tomorrow|tmrw|tmw|kal|kl|naalai)\b|कल|நாளை/,
+    /\+two|\bparso+n?\b|परसों/,
+  ];
+  const named = new Set(
+    s.match(
+      /\b(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|\d{4}-\d\d-\d\d)\b/g,
+    ),
+  );
+  return named.size + days.filter((d) => d.test(s)).length > 1;
 }
 const clean = (s: string) => s.replace(/^[\s,:.।-]+|[\s,:.।-]+$/g, "").trim();
 export function address(t: string, old: Payload, city: string) {

@@ -9,6 +9,7 @@ import {
   silence,
   start,
   terminal,
+  unresolved,
   type Case,
 } from "./agent.js";
 import { say } from "./language.js";
@@ -161,6 +162,11 @@ export async function turn(
     } else {
       if (terminal(c) || pending(c))
         throw new Problem(409, "This case is locked");
+      if (unresolved(c) && (op === "release" || op === "close"))
+        throw new Problem(
+          409,
+          "TMS result uncertain. Check the shipment with dispatch before resuming.",
+        );
       if (op === "takeover") {
         if (c.phase === "desk")
           throw new Problem(409, "Already assigned to the desk");

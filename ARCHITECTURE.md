@@ -108,6 +108,12 @@ The state store compresses JSON, then seals it using AES-256-GCM with a random I
 - Local inference supports a constrained vocabulary and can miss slang, ambiguous day references or unusual addresses. Only confirm exact changes. The existing shipment city is retained. Serviceability proves coverage of a PIN, not a complete address match. Production needs address normalization and city validation.
 - TMS payment mode becomes PREPAID_PENDING after link issuance. An address change or a link can leave the TMS in NDR. Resolution here measures accepted interventions. The timeline records case events and TMS responses to this service. It does not reconstruct unrelated downstream scans.
 
+## Consent and uncertain writes
+
+When a customer opts out, the command selector stops replaying unrelated pending changes for that contact. A write that was already in flight may still have succeeded. Keep the original evidence for dispatch, never send a second booking to compensate and never resume automatic outreach on a stopped case. Count accepted fixes and opt-out receipts independently.
+
+After an ambiguous write exhausts four rounds, the desk sees a verification warning. Both the API and UI block closing or resuming the case. Verify the timeline and current shipment with the TMS owner. There is no automatic unlock or rollback in this pilot. Queue summaries use activity labels instead of raw message excerpts. Staff detail still includes chat content, so use fictional data only.
+
 ## Pilot boundaries
 
 A confirmed re-attempt, payment switch or address fix is a rescue proxy. Only later delivery scans establish actual recovery. Keep unacknowledged changes out of the numerator. The pilot uses polling because the kickoff identifies webhook loss. Production should add signed webhook acceleration, staff SSO and role audit, encrypted retention expiry, a contracted channel provider and actual delivered/RTO reconciliation before onboarding real customers.

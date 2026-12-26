@@ -1,5 +1,5 @@
 import type { Workspace } from "./service.js";
-import type { Case } from "./agent.js";
+import { unresolved, type Case } from "./agent.js";
 
 export const chat = (c: Case) =>
   c.events.filter((e) => ["agent", "customer", "ops"].includes(e.kind));
@@ -21,12 +21,13 @@ export const details = (c: Case) => ({
   item: c.item,
   attempt: c.attempt,
   events: c.events,
+  reviewRequired: unresolved(c),
   action: c.commands.find((k) => k.done)?.action,
   resolved: c.resolved,
 });
 export function overview(w: Workspace) {
   const priority = (c: Case) =>
-    c.phase === "writing" || c.commands.some((k) => k.error)
+    c.phase === "writing" || unresolved(c) || c.commands.some((k) => k.error)
       ? 3
       : c.events.some((e) => e.kind === "customer") &&
           ["desk", "collecting", "confirming"].includes(c.phase)
@@ -48,7 +49,14 @@ export function overview(w: Workspace) {
       phase: c.phase,
       reason: c.reason,
       updated: c.updated,
-      last: messages.at(-1)?.text.slice(0, 80) || "No outreach",
+      // A queue preview should never interpolate arbitrary customer or agent text.
+      last: {
+        customer: "Customer replied",
+        agent: "Agent sent a message",
+        ops: "Desk replied",
+        system: "Case updated",
+        tms: "TMS updated",
+      }[messages.at(-1)?.kind ?? "system"],
       action: c.commands.find((k) => k.done)?.action,
     };
   });
@@ -61,7 +69,10 @@ export function overview(w: Workspace) {
     c.events.some((e) => e.kind === "customer"),
   ).length;
   const needsReview = all.filter(
-    (c) => c.phase === "desk" && c.decision !== "no_reply",
+    (c) =>
+      c.phase === "desk" &&
+      (c.decision !== "no_reply" ||
+        c.events.some((e) => e.kind === "customer")),
   ).length;
   const outbound = all.reduce(
     (s, c) =>
@@ -94,6 +105,10 @@ export function overview(w: Workspace) {
       onTime,
       replies,
       needsReview,
+      optedOut: all.filter((c) =>
+        c.commands.some((cmd) => cmd.action === "opt-out" && cmd.done),
+      ).length,
+      unresolved: all.filter(unresolved).length,
       resolved: resolved.length,
       rescued,
       median,
